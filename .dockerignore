@@ -1,0 +1,11 @@
+target/
+.idea/
+.git/
+frontend/
+database/
+*.iml
+*.zip
+*.log
+DEPLOYMENT.md
+start-server.cmd
+open-in-intellij.cmd

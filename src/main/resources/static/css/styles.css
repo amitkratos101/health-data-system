@@ -1,0 +1,610 @@
+/* ===================================================================
+   Health Data Management and Informatics System
+   Healthcare Blue & White Professional Theme
+   =================================================================== */
+
+:root {
+    --primary-blue: #0d6efd;
+    --primary-dark: #0a58ca;
+    --primary-light: #e7f1ff;
+    --secondary-teal: #0dcaf0;
+    --success-green: #198754;
+    --warning-yellow: #ffc107;
+    --danger-red: #dc3545;
+    --bg-light: #f8fafc;
+    --surface-white: #ffffff;
+    --text-primary: #1e293b;
+    --text-muted: #64748b;
+    --border-color: #e2e8f0;
+    --sidebar-width: 250px;
+    --topbar-height: 60px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: var(--bg-light);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+/* -------------------------------------------------------------------
+   Layout Structure
+------------------------------------------------------------------- */
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    width: var(--sidebar-width);
+    background-color: #ffffff;
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1000;
+    box-shadow: 2px 0 6px rgba(0, 0, 0, 0.03);
+}
+
+.sidebar-brand {
+    height: var(--topbar-height);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 20px;
+    background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.sidebar-brand .brand-icon {
+    font-size: 1.6rem;
+}
+
+.sidebar-brand .brand-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+}
+
+.sidebar-brand .brand-subtitle {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.85);
+    display: block;
+}
+
+.sidebar-nav {
+    list-style: none;
+    padding: 15px 10px;
+    flex-grow: 1;
+    overflow-y: auto;
+}
+
+.sidebar-nav .nav-item {
+    margin-bottom: 6px;
+}
+
+.sidebar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 16px;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    font-weight: 500;
+    border-radius: 8px;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.sidebar-nav .nav-link i {
+    font-size: 1.15rem;
+    width: 22px;
+    text-align: center;
+}
+
+.sidebar-nav .nav-link:hover {
+    background-color: var(--primary-light);
+    color: var(--primary-blue);
+}
+
+.sidebar-nav .nav-link.active {
+    background-color: var(--primary-blue);
+    color: #ffffff;
+    box-shadow: 0 4px 10px rgba(13, 110, 253, 0.25);
+}
+
+.sidebar-footer {
+    padding: 16px 20px;
+    border-top: 1px solid var(--border-color);
+    background-color: #fafbfc;
+}
+
+.user-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.user-info {
+    line-height: 1.2;
+}
+
+.user-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+.user-role {
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+    display: inline-block;
+    margin-top: 3px;
+    font-weight: 600;
+}
+
+.role-admin {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.role-staff {
+    background-color: #d1fae5;
+    color: #065f46;
+}
+
+/* Main Content Area */
+.main-content {
+    margin-left: var(--sidebar-width);
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* Top Navbar */
+.topbar {
+    height: var(--topbar-height);
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    position: sticky;
+    top: 0;
+    z-index: 999;
+}
+
+.topbar-title h4 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+/* Page Container */
+.page-container {
+    padding: 24px;
+    flex-grow: 1;
+}
+
+/* Stat Cards */
+.stat-card {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+}
+
+.icon-blue { background-color: var(--primary-light); color: var(--primary-blue); }
+.icon-green { background-color: #e6f4ea; color: var(--success-green); }
+.icon-yellow { background-color: #fef7e0; color: #b06000; }
+.icon-purple { background-color: #f3e8fd; color: #7928ca; }
+
+.stat-details h3 {
+    font-size: 1.65rem;
+    font-weight: 700;
+    margin: 0 0 2px 0;
+}
+
+.stat-details p {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0;
+}
+
+/* Content Cards */
+.card-custom {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+}
+
+.card-header-custom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 15px;
+    margin-bottom: 15px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.card-header-custom h5 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Table Styling */
+.table-custom {
+    width: 100%;
+    margin-bottom: 0;
+    vertical-align: middle;
+}
+
+.table-custom th {
+    background-color: #f8fafc;
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border-color);
+    padding: 12px 14px;
+}
+
+.table-custom td {
+    padding: 14px;
+    font-size: 0.9rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* Status Badges */
+.badge-status {
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    display: inline-block;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.status-scheduled {
+    background-color: #e0f2fe;
+    color: #0369a1;
+}
+
+.status-completed {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.status-cancelled {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+/* Calendar Container */
+#calendar {
+    background-color: #ffffff;
+    padding: 15px;
+    border-radius: 8px;
+    min-height: 580px;
+}
+
+.fc-header-toolbar {
+    margin-bottom: 1rem !important;
+}
+
+.fc-button-primary {
+    background-color: var(--primary-blue) !important;
+    border-color: var(--primary-blue) !important;
+}
+
+.fc-event {
+    cursor: pointer;
+    border-radius: 4px !important;
+    padding: 2px 4px !important;
+    font-size: 0.82rem !important;
+}
+
+/* Timeline for Patient Health Records */
+.record-timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.record-timeline::before {
+    content: '';
+    position: absolute;
+    left: 10px;
+    top: 5px;
+    bottom: 5px;
+    width: 2px;
+    background-color: var(--border-color);
+}
+
+.record-timeline-item {
+    position: relative;
+    margin-bottom: 24px;
+}
+
+.record-timeline-marker {
+    position: absolute;
+    left: -30px;
+    top: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: var(--primary-blue);
+    border: 3px solid #ffffff;
+    box-shadow: 0 0 0 2px var(--primary-light);
+}
+
+.record-card {
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 16px;
+}
+
+/* Login Page Specific */
+.login-container {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #f0f7ff 0%, #e2eeff 100%);
+    padding: 20px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 440px;
+    background-color: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 10px 25px rgba(13, 110, 253, 0.08);
+    border: 1px solid var(--border-color);
+    padding: 32px;
+}
+
+.login-brand {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.login-brand-icon {
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(135deg, #0d6efd, #0b5ed7);
+    color: #ffffff;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    margin-bottom: 12px;
+}
+
+/* Responsiveness */
+@media (max-width: 991px) {
+    .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+    }
+    .sidebar.show {
+        transform: translateX(0);
+    }
+    .main-content {
+        margin-left: 0;
+    }
+}
+
+/* -------------------------------------------------------------------
+   AI Report Assistant Styles (Matching Healthcare Blue & White Theme)
+------------------------------------------------------------------- */
+.ai-disclaimer-banner {
+    background-color: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid var(--primary-blue);
+    color: #1e3a8a;
+    border-radius: 10px;
+}
+
+.ai-dropzone {
+    border: 2px dashed #93c5fd;
+    background-color: #f8fbff;
+    border-radius: 12px;
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ai-dropzone:hover,
+.ai-dropzone:focus,
+.ai-dropzone.dragover {
+    border-color: var(--primary-blue);
+    background-color: var(--primary-light);
+    outline: none;
+}
+
+.ai-upload-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background-color: var(--primary-light);
+    color: var(--primary-blue);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.7rem;
+}
+
+.ai-file-bar {
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 12px 16px;
+}
+
+.ai-file-icon {
+    font-size: 1.8rem;
+    color: #dc3545;
+    line-height: 1;
+}
+
+.ai-pdf-preview {
+    width: 100%;
+    height: 420px;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background-color: #f1f5f9;
+}
+
+.ai-alerts-card {
+    border-left: 4px solid #dc3545;
+}
+
+.ai-param-card {
+    background-color: #ffffff;
+    border: 1px solid var(--border-color);
+    border-left: 4px solid #198754;
+    border-radius: 10px;
+    padding: 16px;
+    transition: box-shadow 0.2s ease;
+}
+
+.ai-param-card:hover {
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+}
+
+.ai-param-out-of-range {
+    border-left-color: #dc3545;
+    background-color: #fffafa;
+}
+
+.ai-param-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px 12px;
+}
+
+.ai-metric-label {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--text-muted);
+    font-weight: 600;
+}
+
+.ai-metric-value {
+    font-size: 0.98rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.ai-metric-range {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+.ai-badge-normal {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.ai-badge-high {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.ai-badge-low {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.ai-badge-neutral {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.ai-term-item {
+    padding: 10px 12px;
+    background-color: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.ai-discussion-list {
+    padding-left: 1.25rem;
+}
+
+.ai-discussion-list li {
+    margin-bottom: 10px;
+    line-height: 1.5;
+}
+
+@media print {
+    .sidebar,
+    .topbar,
+    #aiDropZone,
+    #aiSelectedFilePanel,
+    #btnAnalyzeReport,
+    #btnClearAIReport {
+        display: none !important;
+    }
+    .main-content {
+        margin-left: 0 !important;
+    }
+}
