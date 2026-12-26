@@ -64,7 +64,27 @@ docker run -d --name health-data-system -p 8080:8080 `
   health-data-system
 ```
 
-## 3b. Deploy to a cloud host (VPS / Render / Railway / Fly.io)
+## 3b. Deploy to Railway (exact steps)
+
+1. Go to [railway.app](https://railway.app) → **New Project → Deploy from GitHub repo** → select `amitkratos101/health-data-system`.
+   Railway detects the `Dockerfile` and builds automatically.
+2. In the same Railway project click **+ New → Database → MySQL** and wait until it is running.
+3. Click the **app service → Variables → + New Variable → Raw Editor** and add:
+   ```
+   SPRING_PROFILES_ACTIVE=mysql
+   MYSQL_URL=jdbc:mysql://${{MySQL.MYSQL_HOST}}:${{MySQL.MYSQL_PORT}}/${{MySQL.MYSQL_DATABASE}}?useSSL=true&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+   MYSQL_USERNAME=${{MySQL.MYSQL_USER}}
+   MYSQL_PASSWORD=${{MySQL.MYSQL_PASSWORD}}
+   GEMINI_API_KEY=<your-gemini-api-key>
+   GEMINI_MODEL=gemini-3.5-flash-lite
+   ```
+   *(Railway's built-in `MYSQL_URL` is `mysql://...`, so the `jdbc:mysql://...` value above is required.)*
+4. In **Settings → Healthcheck**, set **HTTP Path** to `/` (returns 200). Optionally set **Healthcheck Timeout** to 60s for the first Java startup.
+5. Railway redeploys automatically. Open the generated `*.up.railway.app` URL and log in with `admin / admin123`.
+
+Note: `server.port=${PORT:8080}` makes Spring Boot listen on Railway's assigned `PORT`. Tables and default users are created automatically on first start (`ddl-auto=update` + `DataInitializer`).
+
+## 3c. Deploy to another cloud host (VPS / Render / Fly.io)
 1. Push the project folder to a Git repository (do **not** commit `.env`, passwords, or API keys).
 2. Provision a **managed MySQL 8.0** database on the same host/provider.
 3. Use the `Dockerfile` build and set these environment variables on the host:
