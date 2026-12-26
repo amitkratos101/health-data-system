@@ -7,6 +7,7 @@ import com.healthcare.service.AppointmentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/appointments")
+@PreAuthorize("hasAnyRole('ADMIN','STAFF')")
 public class AppointmentController {
 
     private final AppointmentService appointmentService;

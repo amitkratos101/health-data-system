@@ -167,6 +167,11 @@ body {
     color: #065f46;
 }
 
+.role-patient {
+    background-color: #e0e7ff;
+    color: #3730a3;
+}
+
 /* Main Content Area */
 .main-content {
     margin-left: var(--sidebar-width);

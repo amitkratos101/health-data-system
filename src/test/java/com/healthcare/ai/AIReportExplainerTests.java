@@ -305,11 +305,15 @@ class AIReportExplainerTests {
         mockMvc.perform(multipart("/api/ai/explain-report").file(file))
                 .andExpect(status().isUnauthorized());
 
-        // 2. Unauthorized role in session must return 403
+        // 2. Unsupported role in Spring Security context must return 403
         MockHttpSession badRoleSession = new MockHttpSession();
-        badRoleSession.setAttribute(AuthController.SESSION_USER_ID, 99L);
-        badRoleSession.setAttribute(AuthController.SESSION_USERNAME, "guest");
-        badRoleSession.setAttribute(AuthController.SESSION_ROLE, "PATIENT");
+        org.springframework.security.core.context.SecurityContext badContext =
+                org.springframework.security.core.context.SecurityContextHolder.createEmptyContext();
+        badContext.setAuthentication(new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                "guest", null, java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_GUEST"))));
+        badRoleSession.setAttribute(
+                org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY,
+                badContext);
         mockMvc.perform(get("/api/ai/status").session(badRoleSession))
                 .andExpect(status().isForbidden());
 
@@ -399,11 +403,18 @@ class AIReportExplainerTests {
 
     @Test
     void existingDashboardAndPatientsEndpointsStillWork() throws Exception {
-        mockMvc.perform(get("/api/dashboard/stats"))
+        MvcResult loginResult = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"admin\",\"password\":\"admin123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MockHttpSession authSession = (MockHttpSession) loginResult.getRequest().getSession(false);
+
+        mockMvc.perform(get("/api/dashboard/stats").session(authSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        mockMvc.perform(get("/api/patients"))
+        mockMvc.perform(get("/api/patients").session(authSession))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }

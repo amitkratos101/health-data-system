@@ -52,6 +52,12 @@
                     </a>
                 </li>
                 <li class="nav-item">
+                    <a class="nav-link" data-tab="reports">
+                        <i class="bi bi-file-earmark-medical"></i>
+                        <span>Medical Reports</span>
+                    </a>
+                </li>
+                <li class="nav-item">
                     <a class="nav-link" data-tab="ai-assistant">
                         <i class="bi bi-stars"></i>
                         <span>AI Report Assistant</span>
@@ -335,7 +341,76 @@
                 </section>
 
                 <!-- =======================================================
-                     TAB 5: AI REPORT ASSISTANT
+                     TAB 5: MEDICAL REPORTS (PDF / IMAGES)
+                ======================================================= -->
+                <section id="tab-reports" class="tab-content-panel" style="display: none;">
+                    <div class="card-custom mb-4">
+                        <div class="card-header-custom flex-wrap gap-2">
+                            <h5><i class="bi bi-file-earmark-medical me-2 text-primary"></i> Upload Patient Medical Report</h5>
+                        </div>
+                        <div class="p-3">
+                            <form id="staffReportUploadForm" onsubmit="event.preventDefault(); App.uploadStaffReport();">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">Patient</label>
+                                        <select id="staffReportPatientSelect" class="form-select" required>
+                                            <option value="">-- Select Patient --</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">Report File (PDF, PNG, JPG, WEBP · max 10 MB)</label>
+                                        <input type="file" id="staffReportFile" class="form-control"
+                                               accept=".pdf,.png,.jpg,.jpeg,.webp" required>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label small fw-semibold">Description (Optional)</label>
+                                        <input type="text" id="staffReportDescription" class="form-control" placeholder="e.g., CBC Lab Report">
+                                    </div>
+                                    <div class="col-md-1">
+                                        <button type="submit" class="btn btn-primary w-100" id="staffReportUploadBtn">
+                                            <i class="bi bi-upload"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+
+                    <div class="card-custom">
+                        <div class="card-header-custom flex-wrap gap-2">
+                            <h5><i class="bi bi-folder2-open me-2 text-primary"></i> Uploaded Medical Reports</h5>
+                            <div class="d-flex gap-2">
+                                <select id="staffReportFilter" class="form-select form-select-sm" style="width: 240px;" onchange="App.loadReportsView()">
+                                    <option value="">-- All Patients --</option>
+                                </select>
+                                <button class="btn btn-outline-primary btn-sm" onclick="App.loadReportsView()">
+                                    <i class="bi bi-arrow-clockwise me-1"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>UPLOADED</th>
+                                        <th>PATIENT</th>
+                                        <th>FILE</th>
+                                        <th>TYPE</th>
+                                        <th>DESCRIPTION</th>
+                                        <th>UPLOADED BY</th>
+                                        <th>ACTIONS</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="staffReportsTableBody">
+                                    <tr><td colspan="7" class="text-center py-4 text-muted">Loading reports...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- =======================================================
+                     TAB 6: AI REPORT ASSISTANT
                 ======================================================= -->
                 <section id="tab-ai-assistant" class="tab-content-panel" style="display: none;">
                     <!-- Safety Disclaimer Banner -->

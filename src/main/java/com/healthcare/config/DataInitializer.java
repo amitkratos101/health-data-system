@@ -8,6 +8,7 @@ import com.healthcare.repository.AppointmentRepository;
 import com.healthcare.repository.HealthRecordRepository;
 import com.healthcare.repository.PatientRepository;
 import com.healthcare.repository.UserRepository;
+import com.healthcare.security.UserRole;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -43,6 +44,23 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         seedUsers();
         seedPatientsAndRecords();
+        seedDemoPatientAccount();
+    }
+
+    private void seedDemoPatientAccount() {
+        boolean hasPatientAccount = userRepository.findAll().stream()
+                .anyMatch(u -> UserRole.PATIENT.name().equalsIgnoreCase(u.getRole()));
+        if (hasPatientAccount) {
+            return;
+        }
+        Patient firstPatient = patientRepository.findAll().stream().findFirst().orElse(null);
+        if (firstPatient == null || userRepository.existsByUsername("patient1")) {
+            return;
+        }
+        userRepository.save(new User("patient1", passwordUtil.hashPassword("patient123"),
+                UserRole.PATIENT.name(), firstPatient));
+        System.out.println(">>> DataInitializer: Seeded demo patient account (patient1 / patient123) linked to "
+                + firstPatient.getPatientName());
     }
 
     private void seedUsers() {

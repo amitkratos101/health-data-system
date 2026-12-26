@@ -35,6 +35,13 @@ const api = {
             }
 
             if (!response.ok) {
+                if (response.status === 401 && !endpoint.startsWith('/auth/login')) {
+                    localStorage.removeItem('health_user');
+                    const path = window.location.pathname;
+                    if (!path.endsWith('login.html') && !path.endsWith('register.html')) {
+                        window.location.href = 'login.html';
+                    }
+                }
                 const errorMessage = (data && (data.message || data.error)) || `HTTP Error ${response.status}`;
                 const error = new Error(errorMessage);
                 error.status = response.status;
@@ -64,8 +71,82 @@ const api = {
                 body: JSON.stringify({ username, password, role })
             });
         },
+        registerPatient(payload) {
+            return api.request('/auth/register/patient', {
+                method: 'POST',
+                body: JSON.stringify(payload)
+            });
+        },
+        me() {
+            return api.request('/auth/me', { method: 'GET' });
+        },
         logout() {
             return api.request('/auth/logout', { method: 'POST' });
+        }
+    },
+
+    // -------------------------------------------------------------
+    // Medical Report Upload / Download Endpoints
+    // -------------------------------------------------------------
+    reports: {
+        getAll(patientId = '') {
+            const query = patientId ? `?patientId=${encodeURIComponent(patientId)}` : '';
+            return api.request(`/reports${query}`, { method: 'GET' });
+        },
+        upload(file, patientId, description = '') {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('patientId', patientId);
+            if (description) formData.append('description', description);
+            return api.request('/reports/upload', { method: 'POST', body: formData });
+        },
+        getById(id) {
+            return api.request(`/reports/${id}`, { method: 'GET' });
+        },
+        viewUrl(id) {
+            return `${API_BASE_URL}/reports/${id}/view`;
+        },
+        downloadUrl(id) {
+            return `${API_BASE_URL}/reports/${id}/download`;
+        },
+        delete(id) {
+            return api.request(`/reports/${id}`, { method: 'DELETE' });
+        }
+    },
+
+    // -------------------------------------------------------------
+    // Patient Self-Service Portal Endpoints
+    // -------------------------------------------------------------
+    patient: {
+        getProfile() {
+            return api.request('/patient/profile', { method: 'GET' });
+        },
+        updateProfile(data) {
+            return api.request('/patient/profile', { method: 'PUT', body: JSON.stringify(data) });
+        },
+        getRecords() {
+            return api.request('/patient/records', { method: 'GET' });
+        },
+        getAppointments() {
+            return api.request('/patient/appointments', { method: 'GET' });
+        },
+        getReports() {
+            return api.request('/patient/reports', { method: 'GET' });
+        },
+        uploadReport(file, description = '') {
+            const formData = new FormData();
+            formData.append('file', file);
+            if (description) formData.append('description', description);
+            return api.request('/patient/reports', { method: 'POST', body: formData });
+        },
+        viewUrl(id) {
+            return `${API_BASE_URL}/patient/reports/${id}/view`;
+        },
+        downloadUrl(id) {
+            return `${API_BASE_URL}/patient/reports/${id}/download`;
+        },
+        getDashboard() {
+            return api.request('/patient/dashboard', { method: 'GET' });
         }
     },
 
@@ -185,12 +266,15 @@ const api = {
         getStatus() {
             return api.request('/ai/status', { method: 'GET' });
         },
-        explainReport(file, includeHinglish = false, patientId = null) {
+        explainReport(file, includeHinglish = false, patientId = null, reportId = null) {
             const formData = new FormData();
             formData.append('file', file);
             formData.append('includeHinglish', includeHinglish ? 'true' : 'false');
             if (patientId) {
                 formData.append('patientId', patientId);
+            }
+            if (reportId) {
+                formData.append('reportId', reportId);
             }
             return api.request('/ai/explain-report', {
                 method: 'POST',

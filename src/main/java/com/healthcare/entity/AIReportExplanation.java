@@ -24,6 +24,10 @@ public class AIReportExplanation {
     @JoinColumn(name = "patient_id", nullable = true)
     private Patient patient;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "report_id", nullable = true)
+    private MedicalReport report;
+
     @Column(name = "uploaded_by", length = 50)
     private String uploadedBy;
 
@@ -90,6 +94,14 @@ public class AIReportExplanation {
 
     public void setPatient(Patient patient) {
         this.patient = patient;
+    }
+
+    public MedicalReport getReport() {
+        return report;
+    }
+
+    public void setReport(MedicalReport report) {
+        this.report = report;
     }
 
     public String getUploadedBy() {

@@ -112,6 +112,16 @@ curl -b cookies.txt -X POST http://localhost:8080/api/ai/explain-report `
   -F "patientId=1" -F "includeHinglish=false"
 ```
 
+## 4b. Role-Based Accounts (ADMIN / STAFF / PATIENT)
+
+Default seeded accounts:
+- **Admin:** `admin / admin123` → `/index.html`
+- **Staff:** `staff / staff123` → `/index.html`
+- **Demo Patient:** `patient1 / patient123` (linked to Aarav Sharma) → `/patient-dashboard.html`
+
+Patient self-registration: `/register.html` → `POST /api/auth/register/patient`.
+If a patient with the same phone already exists in `patients` and has no linked account, the new account is linked to that existing patient record (no duplicate patient rows).
+
 ## 5. Notes
 - Never commit `MYSQL_PASSWORD` or `GEMINI_API_KEY` to source control.
 - H2 profile remains intact for zero-setup evaluation: `--spring.profiles.active=h2`.

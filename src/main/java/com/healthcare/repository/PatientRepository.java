@@ -23,4 +23,6 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
     List<Patient> findTop5ByOrderByCreatedAtDesc();
 
     List<Patient> findAllByOrderByIdDesc();
+
+    List<Patient> findByPhone(String phone);
 }

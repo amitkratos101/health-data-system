@@ -2,21 +2,25 @@ package com.healthcare.ai;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.healthcare.controller.AuthController;
 import com.healthcare.dto.ApiResponse;
 import com.healthcare.entity.AIReportExplanation;
+import com.healthcare.entity.MedicalReport;
 import com.healthcare.entity.Patient;
+import com.healthcare.exception.BadRequestException;
 import com.healthcare.exception.ResourceNotFoundException;
 import com.healthcare.repository.AIReportExplanationRepository;
+import com.healthcare.repository.MedicalReportRepository;
 import com.healthcare.repository.PatientRepository;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpSession;
+import com.healthcare.security.AuthContext;
+import com.healthcare.security.UserRole;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,38 +29,42 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
  * REST Controller for the AI Health Report Explainer feature.
- * Restricted strictly to authenticated ADMIN and STAFF users via server-side HttpSession.
- * Structured explanations (never raw PDF bytes) are persisted via JPA (H2 or MySQL).
+ * ADMIN/STAFF may analyze reports for authorized patients; PATIENT accounts may
+ * analyze only their own reports and view only their own saved explanations.
+ * Only structured explanations (never raw PDF bytes) are persisted via JPA.
  */
 @RestController
 @RequestMapping("/api/ai")
 public class AIController {
 
     private static final Logger log = LoggerFactory.getLogger(AIController.class);
-    private static final Set<String> ALLOWED_ROLES = Set.of("ADMIN", "STAFF");
 
     private final ReportExtractor reportExtractor;
     private final AIService aiService;
     private final AIReportExplanationRepository explanationRepository;
     private final PatientRepository patientRepository;
+    private final MedicalReportRepository medicalReportRepository;
+    private final AuthContext authContext;
     private final ObjectMapper objectMapper;
 
     public AIController(ReportExtractor reportExtractor,
                         AIService aiService,
                         AIReportExplanationRepository explanationRepository,
                         PatientRepository patientRepository,
+                        MedicalReportRepository medicalReportRepository,
+                        AuthContext authContext,
                         ObjectMapper objectMapper) {
         this.reportExtractor = reportExtractor;
         this.aiService = aiService;
         this.explanationRepository = explanationRepository;
         this.patientRepository = patientRepository;
+        this.medicalReportRepository = medicalReportRepository;
+        this.authContext = authContext;
         this.objectMapper = objectMapper;
     }
 
@@ -65,14 +73,15 @@ public class AIController {
      * without ever exposing the API key itself.
      */
     @GetMapping("/status")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> getStatus(HttpServletRequest request) {
-        requireAuthorizedUser(request);
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getStatus() {
+        requireAuthorizedUser();
 
         Map<String, Object> status = new LinkedHashMap<>();
         status.put("configured", aiService.isConfigured());
         status.put("model", aiService.getModel());
         status.put("maxFileSizeMb", reportExtractor.getMaxFileSizeMb());
         status.put("supportedFormat", "PDF");
+        status.put("role", authContext.currentUser().getRole());
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -91,26 +100,52 @@ public class AIController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "includeHinglish", defaultValue = "false") boolean includeHinglish,
             @RequestParam(value = "patientId", required = false) Long patientId,
-            HttpServletRequest request) {
+            @RequestParam(value = "reportId", required = false) Long reportId) {
 
-        String username = requireAuthorizedUser(request);
+        String username = requireAuthorizedUser();
+        boolean isPatient = authContext.isPatient();
 
-        Patient linkedPatient = null;
-        if (patientId != null) {
-            linkedPatient = patientRepository.findById(patientId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Patient with ID " + patientId + " not found"));
+        if (isPatient) {
+            Long ownPatientId = authContext.currentPatientId();
+            if (patientId != null && !ownPatientId.equals(patientId)) {
+                throw new AccessDeniedException("Patients may only analyze their own medical reports.");
+            }
+            patientId = ownPatientId;
         }
+
+        final Long resolvedPatientId = patientId;
+        Patient linkedPatient = null;
+        if (resolvedPatientId != null) {
+            linkedPatient = patientRepository.findById(resolvedPatientId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Patient with ID " + resolvedPatientId + " not found"));
+        }
+
+        MedicalReport linkedReport = null;
+        if (reportId != null) {
+            linkedReport = medicalReportRepository.findById(reportId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Medical report with ID " + reportId + " not found"));
+            if (isPatient && !authContext.currentPatientId().equals(linkedReport.getPatient().getId())) {
+                throw new AccessDeniedException("Patients may only analyze their own medical reports.");
+            }
+            if (linkedPatient != null && !linkedPatient.getId().equals(linkedReport.getPatient().getId())) {
+                throw new BadRequestException("Report and patient ID do not match.");
+            }
+            if (linkedPatient == null) {
+                linkedPatient = linkedReport.getPatient();
+            }
+        }
+        final Patient targetPatient = linkedPatient;
 
         ReportExtractor.ExtractedReport extracted = reportExtractor.extract(file);
         ReportDTO report = aiService.explainReport(extracted, includeHinglish);
 
         report.setUploadedBy(username);
-        if (linkedPatient != null) {
-            report.setPatientId(linkedPatient.getId());
-            report.setPatientName(linkedPatient.getPatientName());
+        if (targetPatient != null) {
+            report.setPatientId(targetPatient.getId());
+            report.setPatientName(targetPatient.getPatientName());
         }
 
-        AIReportExplanation saved = saveExplanation(report, linkedPatient, username);
+        AIReportExplanation saved = saveExplanation(report, targetPatient, linkedReport, username);
         report.setId(saved.getId());
 
         return ResponseEntity.ok()
@@ -121,13 +156,20 @@ public class AIController {
 
     /**
      * Lists saved AI report explanations (most recent first), optionally filtered by patientId.
+     * Patients are restricted to their own explanations.
      */
     @GetMapping("/reports")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getSavedReports(
-            @RequestParam(value = "patientId", required = false) Long patientId,
-            HttpServletRequest request) {
+            @RequestParam(value = "patientId", required = false) Long patientId) {
 
-        requireAuthorizedUser(request);
+        requireAuthorizedUser();
+        if (authContext.isPatient()) {
+            Long ownId = authContext.currentPatientId();
+            if (patientId != null && !ownId.equals(patientId)) {
+                throw new AccessDeniedException("Patients may only view their own AI explanations.");
+            }
+            patientId = ownId;
+        }
 
         List<AIReportExplanation> rows = (patientId != null)
                 ? explanationRepository.findByPatientIdOrderByAnalyzedAtDesc(patientId)
@@ -147,14 +189,12 @@ public class AIController {
      * Retrieves the full structured explanation for a previously saved report.
      */
     @GetMapping("/reports/{id}")
-    public ResponseEntity<ApiResponse<ReportDTO>> getSavedReportById(
-            @PathVariable Long id,
-            HttpServletRequest request) {
-
-        requireAuthorizedUser(request);
+    public ResponseEntity<ApiResponse<ReportDTO>> getSavedReportById(@PathVariable Long id) {
+        requireAuthorizedUser();
 
         AIReportExplanation entity = explanationRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("AI report explanation with ID " + id + " not found"));
+        assertExplanationAccess(entity);
 
         ReportDTO dto = toReportDto(entity);
         return ResponseEntity.ok()
@@ -164,15 +204,13 @@ public class AIController {
     }
 
     /**
-     * Deletes a saved AI report explanation record.
+     * Deletes a saved AI report explanation record (Admin/Staff only).
      */
     @DeleteMapping("/reports/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN','STAFF')")
     @Transactional
-    public ResponseEntity<ApiResponse<Void>> deleteSavedReport(
-            @PathVariable Long id,
-            HttpServletRequest request) {
-
-        requireAuthorizedUser(request);
+    public ResponseEntity<ApiResponse<Void>> deleteSavedReport(@PathVariable Long id) {
+        requireAuthorizedUser();
 
         if (!explanationRepository.existsById(id)) {
             throw new ResourceNotFoundException("AI report explanation with ID " + id + " not found");
@@ -184,7 +222,27 @@ public class AIController {
                 .body(ApiResponse.ok("AI report explanation deleted successfully", null));
     }
 
-    private AIReportExplanation saveExplanation(ReportDTO report, Patient patient, String username) {
+    private void assertExplanationAccess(AIReportExplanation entity) {
+        if (authContext.isPatient()) {
+            Long ownId = authContext.currentPatientId();
+            if (entity.getPatient() == null || !ownId.equals(entity.getPatient().getId())) {
+                throw new AccessDeniedException("You are not authorized to view another patient's AI explanation.");
+            }
+        }
+    }
+
+    private String requireAuthorizedUser() {
+        var user = authContext.currentUser();
+        UserRole role = UserRole.parse(user.getRole());
+        if (role != UserRole.ADMIN && role != UserRole.STAFF && role != UserRole.PATIENT) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Access denied. Only ADMIN, STAFF, and PATIENT users may use the AI Report Assistant.");
+        }
+        return user.getUsername();
+    }
+
+    private AIReportExplanation saveExplanation(ReportDTO report, Patient patient,
+                                                MedicalReport medicalReport, String username) {
         String explanationJson;
         try {
             explanationJson = objectMapper.writeValueAsString(report);
@@ -198,6 +256,7 @@ public class AIController {
 
         AIReportExplanation entity = new AIReportExplanation();
         entity.setPatient(patient);
+        entity.setReport(medicalReport);
         entity.setUploadedBy(username);
         entity.setFileName(report.getFileName() != null ? report.getFileName() : "report.pdf");
         entity.setPageCount(report.getPageCount());
@@ -220,6 +279,7 @@ public class AIController {
         map.put("fileName", entity.getFileName());
         map.put("patientId", entity.getPatient() != null ? entity.getPatient().getId() : null);
         map.put("patientName", entity.getPatient() != null ? entity.getPatient().getPatientName() : null);
+        map.put("reportId", entity.getReport() != null ? entity.getReport().getId() : null);
         map.put("uploadedBy", entity.getUploadedBy());
         map.put("summary", entity.getSummary());
         map.put("pageCount", entity.getPageCount());
@@ -258,35 +318,5 @@ public class AIController {
             dto.setPatientName(null);
         }
         return dto;
-    }
-
-    private String requireAuthorizedUser(HttpServletRequest request) {
-        HttpSession session = request.getSession(false);
-        if (session == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Authentication required. Please sign in to use the AI Report Assistant."
-            );
-        }
-
-        Object userIdObj = session.getAttribute(AuthController.SESSION_USER_ID);
-        Object roleObj = session.getAttribute(AuthController.SESSION_ROLE);
-        Object usernameObj = session.getAttribute(AuthController.SESSION_USERNAME);
-        if (userIdObj == null || roleObj == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Your session has expired. Please sign in again to continue."
-            );
-        }
-
-        String role = roleObj.toString().trim().toUpperCase(Locale.ROOT);
-        if (!ALLOWED_ROLES.contains(role)) {
-            throw new ResponseStatusException(
-                    HttpStatus.FORBIDDEN,
-                    "Access denied. Only ADMIN and STAFF users are authorized to analyze medical reports."
-            );
-        }
-
-        return usernameObj != null ? usernameObj.toString() : "staff";
     }
 }

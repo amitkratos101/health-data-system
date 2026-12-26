@@ -39,12 +39,18 @@ const App = {
 
     checkAuth() {
         const user = this.getCurrentUser();
-        const isLoginPage = window.location.pathname.endsWith('login.html');
+        const path = window.location.pathname;
+        const isAuthPage = path.endsWith('login.html') || path.endsWith('register.html');
+        const isPatientPage = path.endsWith('patient-dashboard.html');
 
-        if (!user && !isLoginPage) {
-            window.location.href = 'login.html';
-        } else if (user && isLoginPage) {
-            window.location.href = 'index.html';
+        if (!user) {
+            if (!isAuthPage) window.location.href = 'login.html';
+            return;
+        }
+        if (user.role === 'PATIENT') {
+            if (!isPatientPage) window.location.href = 'patient-dashboard.html';
+        } else {
+            if (isAuthPage || isPatientPage) window.location.href = 'index.html';
         }
     },
 
@@ -58,7 +64,7 @@ const App = {
         if (userNameEl) userNameEl.textContent = user.username;
         if (userRoleEl) {
             userRoleEl.textContent = user.role;
-            userRoleEl.className = `user-role ${user.role === 'ADMIN' ? 'role-admin' : 'role-staff'}`;
+            userRoleEl.className = `user-role ${user.role === 'ADMIN' ? 'role-admin' : user.role === 'PATIENT' ? 'role-patient' : 'role-staff'}`;
         }
     },
 
@@ -131,6 +137,7 @@ const App = {
                 'patients': 'Patient Management',
                 'appointments': 'Appointment Scheduling & Calendar',
                 'records': 'Patient Health Records',
+                'reports': 'Medical Reports (PDF & Images)',
                 'ai-assistant': 'AI Report Assistant'
             };
             pageTitle.textContent = titleMap[tabName] || 'Health Informatics System';
@@ -141,6 +148,7 @@ const App = {
         if (tabName === 'patients') this.loadPatients();
         if (tabName === 'appointments') this.loadAppointments();
         if (tabName === 'records') this.loadRecordsView();
+        if (tabName === 'reports') this.loadReportsView();
         if (tabName === 'ai-assistant') this.loadAIAssistant();
     },
 
@@ -1218,6 +1226,105 @@ const App = {
         }
     },
 
+    // -------------------------------------------------------------
+    // Medical Reports (Admin / Staff)
+    // -------------------------------------------------------------
+    async loadReportsView() {
+        try {
+            const [patientsRes, reportsRes] = await Promise.all([
+                api.patients.getAll(),
+                api.reports.getAll()
+            ]);
+            const patients = patientsRes.data || [];
+            const reports = reportsRes.data || [];
+
+            const patientSelect = document.getElementById('staffReportPatientSelect');
+            const filterSelect = document.getElementById('staffReportFilter');
+            const options = patients.map(p =>
+                `<option value="${p.id}">${this.escapeHtml(p.patientName)} (ID: ${p.id}, ${this.escapeHtml(p.phone)})</option>`
+            ).join('');
+            if (patientSelect) {
+                const current = patientSelect.value;
+                patientSelect.innerHTML = `<option value="">-- Select Patient --</option>${options}`;
+                if (current && patients.some(p => String(p.id) === current)) patientSelect.value = current;
+            }
+            if (filterSelect) {
+                const current = filterSelect.value;
+                filterSelect.innerHTML = `<option value="">-- All Patients --</option>${options}`;
+                if (current && patients.some(p => String(p.id) === current)) filterSelect.value = current;
+            }
+
+            const selectedPatient = filterSelect ? filterSelect.value : '';
+            const visible = selectedPatient ? reports.filter(r => String(r.patientId) === selectedPatient) : reports;
+            const tbody = document.getElementById('staffReportsTableBody');
+            if (!tbody) return;
+            if (visible.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted">No medical reports uploaded yet.</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = visible.map(r => {
+                const icon = r.reportType === 'PDF' ? 'bi-file-earmark-pdf-fill text-danger' : 'bi-file-earmark-image-fill text-primary';
+                return `
+                    <tr>
+                        <td class="small text-muted">${new Date(r.uploadedAt).toLocaleString()}</td>
+                        <td class="fw-semibold">${this.escapeHtml(r.patientName)} <span class="text-muted small">#${r.patientId}</span></td>
+                        <td><i class="bi ${icon} me-1"></i>${this.escapeHtml(r.fileName)}<div class="text-muted small">${this.formatFileSize(r.fileSize)}</div></td>
+                        <td><span class="badge bg-light text-dark border">${this.escapeHtml(r.reportType)}</span></td>
+                        <td class="small">${this.escapeHtml(r.description || '-')}</td>
+                        <td class="small">${this.escapeHtml(r.uploadedBy || '-')}</td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary me-1" href="${api.reports.viewUrl(r.id)}" target="_blank" rel="noopener" title="View"><i class="bi bi-eye"></i></a>
+                            <a class="btn btn-sm btn-outline-secondary me-1" href="${api.reports.downloadUrl(r.id)}" title="Download"><i class="bi bi-download"></i></a>
+                            <button class="btn btn-sm btn-outline-danger" onclick="App.deleteStaffReport(${r.id})" title="Delete"><i class="bi bi-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (error) {
+            if (error.status === 401) {
+                this.revokeAiPreviewUrl();
+                localStorage.removeItem('health_user');
+                window.location.href = 'login.html';
+                return;
+            }
+            this.showToast(error.message || 'Failed to load medical reports', 'danger');
+        }
+    },
+
+    async uploadStaffReport() {
+        const patientId = document.getElementById('staffReportPatientSelect')?.value;
+        const fileInput = document.getElementById('staffReportFile');
+        const description = document.getElementById('staffReportDescription')?.value || '';
+        const btn = document.getElementById('staffReportUploadBtn');
+        if (!patientId || !fileInput?.files?.length) {
+            this.showToast('Select a patient and a report file', 'warning');
+            return;
+        }
+        btn.disabled = true;
+        try {
+            await api.reports.upload(fileInput.files[0], patientId, description);
+            this.showToast('Medical report uploaded successfully!', 'success');
+            fileInput.value = '';
+            document.getElementById('staffReportDescription').value = '';
+            this.loadReportsView();
+        } catch (error) {
+            this.showToast(error.message || 'Upload failed', 'danger');
+        } finally {
+            btn.disabled = false;
+        }
+    },
+
+    async deleteStaffReport(id) {
+        if (!confirm('Delete this uploaded medical report?')) return;
+        try {
+            await api.reports.delete(id);
+            this.showToast('Medical report deleted', 'success');
+            this.loadReportsView();
+        } catch (error) {
+            this.showToast(error.message || 'Delete failed', 'danger');
+        }
+    },
+
     formatFileSize(bytes) {
         if (!bytes || bytes < 1024) return `${bytes || 0} B`;
         if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -1260,7 +1367,8 @@ const App = {
 
 window.App = App;
 document.addEventListener('DOMContentLoaded', () => {
-    if (!window.location.pathname.endsWith('login.html')) {
+    const path = window.location.pathname;
+    if (!path.endsWith('login.html') && !path.endsWith('register.html')) {
         App.init();
     }
 });
