@@ -53,28 +53,7 @@ java -jar target\health-data-system-1.0.0.jar
 Open `http://localhost:8080`.
 Default logins: `admin / admin123` (ADMIN), `staff / staff123` (STAFF). Only ADMIN and STAFF can use `/api/ai`.
 
-## 3. Full-stack deployment with Docker Compose (recommended)
-
-Includes **MySQL 8.0 + the Spring Boot app** with a persistent volume (`mysql_data`). Tables and default users (`admin/admin123`, `staff/staff123`) are created automatically on first start.
-
-```powershell
-cd C:\Users\amita\f1\Health_Data_Management_System
-copy .env.example .env
-# Edit .env and set MYSQL_ROOT_PASSWORD and GEMINI_API_KEY
-docker compose up -d --build
-```
-
-Open `http://localhost:8080`. MySQL in the container is reachable from the host on `localhost:3307` (change `MYSQL_HOST_PORT` in `.env` if needed).
-
-Useful commands:
-```powershell
-docker compose logs -f app          # view app logs
-docker compose ps                   # check container status
-docker compose down                 # stop (data is kept in mysql_data volume)
-docker compose down -v              # stop AND delete the database volume (destructive)
-```
-
-### Single container (using your existing MySQL on the host)
+## 3. Single-container deployment (using your existing MySQL on the host)
 ```powershell
 docker build -t health-data-system .
 docker run -d --name health-data-system -p 8080:8080 `
@@ -87,7 +66,7 @@ docker run -d --name health-data-system -p 8080:8080 `
 
 ## 3b. Deploy to a cloud host (VPS / Render / Railway / Fly.io)
 1. Push the project folder to a Git repository (do **not** commit `.env`, passwords, or API keys).
-2. Provision a **managed MySQL 8.0** database on the same host/provider (or run `docker compose up -d` on a VPS with Docker).
+2. Provision a **managed MySQL 8.0** database on the same host/provider.
 3. Use the `Dockerfile` build and set these environment variables on the host:
    `MYSQL_URL`, `MYSQL_USERNAME`, `MYSQL_PASSWORD`, `GEMINI_API_KEY`, `GEMINI_MODEL`.
 4. Run `database/schema.sql` once if you want a clean schema with indexes; otherwise Hibernate `ddl-auto=update` creates the tables automatically.
